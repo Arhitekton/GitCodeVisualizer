@@ -8,12 +8,13 @@ on:
 
 jobs:
   build-and-test:
-    name: Build & Test
+    name: Build & Test (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        # vitest@4, vite@8, and rolldown require Node >=20
+        node-version: [20.x, 22.x]
 
     steps:
       - name: Checkout repository
