@@ -24,25 +24,16 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            npm ci
-          elif [ -f package.json ]; then
-            npm install
-          else
-            echo "No package.json found — skipping install"
-          fi
+        run: npm ci
 
       - name: Lint
-        if: hashFiles('package.json') != ''
         run: npm run lint
 
       - name: Build
-        if: hashFiles('package.json') != ''
         run: npm run build
 
       - name: Test
-        if: hashFiles('package.json') != ''
         run: npm run test
