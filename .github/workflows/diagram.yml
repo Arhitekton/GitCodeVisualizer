@@ -1,0 +1,36 @@
+name: Generate Architecture Diagram
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/architecture.mmd'
+
+jobs:
+  generate-svg:
+    name: Render Mermaid SVG
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Install Mermaid CLI
+        run: npm install -g @mermaid-js/mermaid-cli
+
+      - name: Generate SVG from Mermaid source
+        run: mmdc -i docs/architecture.mmd -o docs/architecture.svg -t neutral -b transparent
+
+      - name: Commit generated SVG
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'chore: regenerate architecture diagram [skip ci]'
+          file_pattern: docs/architecture.svg

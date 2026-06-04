@@ -1,0 +1,9 @@
+flowchart TD
+    A[Project Source] --> B[File Scanner]
+    B --> C[AST Parser]
+    C --> D[Dependency Extractor]
+    D --> E[Graph Builder]
+    E --> F[Visualization Engine]
+
+    style A fill:#4f46e5,color:#fff,stroke:none
+    style F fill:#059669,color:#fff,stroke:none
