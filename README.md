@@ -129,6 +129,22 @@ TypeScript is supported first because the TypeScript Compiler API provides relia
 
 ---
 
+## Development
+
+Requires [Node.js](https://nodejs.org/) 20 or newer (Corepack is bundled with Node).
+
+```bash
+git clone https://github.com/Arhitekton/GitCodeVisualizer.git
+cd GitCodeVisualizer
+npm install   # Corepack pins npm 10.9.2 automatically
+npm run build
+npm test
+```
+
+The `packageManager` field pins the npm version. On `npm install`, a `preinstall` script enables Corepack and, if your global npm differs, re-runs the install with the pinned release automatically — no manual `npx` needed.
+
+---
+
 ## Contributing
 
 Contributions are welcome. Please open an issue first to discuss what you'd like to change.
