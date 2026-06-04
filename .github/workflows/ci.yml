@@ -26,13 +26,23 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+            npm ci
+          elif [ -f package.json ]; then
+            npm install
+          else
+            echo "No package.json found — skipping install"
+          fi
 
       - name: Lint
+        if: hashFiles('package.json') != ''
         run: npm run lint
 
       - name: Build
+        if: hashFiles('package.json') != ''
         run: npm run build
 
       - name: Test
+        if: hashFiles('package.json') != ''
         run: npm run test

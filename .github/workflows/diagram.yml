@@ -26,8 +26,11 @@ jobs:
       - name: Install Mermaid CLI
         run: npm install -g @mermaid-js/mermaid-cli
 
+      - name: Create Puppeteer config
+        run: echo '{"args":["--no-sandbox","--disable-setuid-sandbox"]}' > puppeteer-config.json
+
       - name: Generate SVG from Mermaid source
-        run: mmdc -i docs/architecture.mmd -o docs/architecture.svg -t neutral -b transparent
+        run: mmdc -i docs/architecture.mmd -o docs/architecture.svg -t neutral -b transparent -p puppeteer-config.json
 
       - name: Commit generated SVG
         uses: stefanzweifel/git-auto-commit-action@v5
