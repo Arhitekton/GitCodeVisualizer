@@ -1,1 +1,15 @@
 export const VERSION = '0.1.0'
+
+export { analyze } from './analyze.js'
+export { scanFiles } from './scanner.js'
+export { parseImports } from './parser.js'
+export { extractDependencies } from './extractor.js'
+export { buildGraph } from './graph.js'
+export { renderToTerminal } from './renderer.js'
+
+export type { AnalyzeOptions } from './analyze.js'
+export type { ScanOptions } from './scanner.js'
+export type { ImportRecord } from './parser.js'
+export type { Dependency } from './extractor.js'
+export type { DependencyGraph, GraphNode, GraphEdge } from './graph.js'
+export type { RenderOptions } from './renderer.js'
