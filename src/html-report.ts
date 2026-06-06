@@ -37,7 +37,7 @@ interface SerializedGraph {
   cycles: string[][]
 }
 
-function serialize(graph: DependencyGraph): SerializedGraph {
+export function serializeGraph(graph: DependencyGraph): SerializedGraph {
   return {
     nodes: [...graph.nodes.values()].map((n) => ({
       id: n.id,
@@ -58,7 +58,7 @@ function serialize(graph: DependencyGraph): SerializedGraph {
 // HTML template
 // ---------------------------------------------------------------------------
 
-function buildHtml(title: string, graphJson: string): string {
+export function buildHtml(title: string, graphJson: string): string {
   return /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -603,7 +603,7 @@ export async function generateHtmlReport(
 
   await mkdir(outDir, { recursive: true })
 
-  const serialized = serialize(graph)
+  const serialized = serializeGraph(graph)
   const graphJson = JSON.stringify(serialized, null, 2)
 
   const jsonFile = join(outDir, 'graph.json')
