@@ -5,6 +5,7 @@ import { analyze } from './analyze.js'
 import { renderToTerminal } from './renderer.js'
 import { serveGraph } from './serve.js'
 import { generateHtmlReport } from './html-report.js'
+import { getDeadFiles, DEFAULT_ENTRY_PATTERNS } from './graph.js'
 
 const program = new Command()
 
@@ -17,16 +18,59 @@ program
   .option('--save', 'write the HTML report to disk instead of serving it')
   .option('--out-dir <dir>', 'output directory when using --save', 'report')
   .option('--port <number>', 'port for the live server (default: 4242)', '4242')
+  .option('--dead-code', 'report dead code (unreferenced + isolated files), exit 1 if any found')
+  .option(
+    '--entry <globs>',
+    'comma-separated glob patterns that mark extra entry points (merged with built-in defaults)',
+    '',
+  )
+  .option(
+    '--show-entry-patterns',
+    'print the active entry-point patterns and exit',
+  )
   .option('--show-external', 'include external npm packages in the output')
   .option('--ignore <dirs>', 'comma-separated list of directory names to ignore', '')
   .action(async (
     directory: string,
-    options: { html?: boolean; save?: boolean; outDir?: string; port?: string; showExternal?: boolean; ignore?: string },
+    options: {
+      html?: boolean
+      save?: boolean
+      outDir?: string
+      port?: string
+      deadCode?: boolean
+      entry?: string
+      showEntryPatterns?: boolean
+      showExternal?: boolean
+      ignore?: string
+    },
   ) => {
-    const ignore = options.ignore ? options.ignore.split(',').map((d) => d.trim()).filter(Boolean) : []
+    // --show-entry-patterns: just print defaults and exit, no analysis needed
+    if (options.showEntryPatterns) {
+      console.log('\n  Active entry-point patterns (built-in defaults):\n')
+      for (const p of DEFAULT_ENTRY_PATTERNS) {
+        console.log(`    ${p}`)
+      }
+      if (options.entry) {
+        const extra = options.entry.split(',').map((s) => s.trim()).filter(Boolean)
+        if (extra.length > 0) {
+          console.log('\n  Extra patterns (--entry):\n')
+          for (const p of extra) console.log(`    ${p}`)
+        }
+      }
+      console.log('')
+      return
+    }
+
+    const ignore = options.ignore
+      ? options.ignore.split(',').map((d) => d.trim()).filter(Boolean)
+      : []
+
+    const entryPatterns = options.entry
+      ? options.entry.split(',').map((s) => s.trim()).filter(Boolean)
+      : []
 
     try {
-      const graph = await analyze(directory, { ignore })
+      const graph = await analyze(directory, { ignore, entryPatterns })
 
       if (options.save) {
         const { htmlFile, jsonFile } = await generateHtmlReport(graph, { outDir: options.outDir })
@@ -39,6 +83,10 @@ program
         const url = await serveGraph(graph, { port })
         console.log(`\n  Serving graph at ${url}`)
         console.log(`  Press Ctrl+C to stop.\n`)
+      } else if (options.deadCode) {
+        renderToTerminal(graph, { deadCodeOnly: true })
+        const dead = getDeadFiles(graph)
+        if (dead.length > 0) process.exit(1)
       } else {
         renderToTerminal(graph, { showExternal: options.showExternal })
       }
