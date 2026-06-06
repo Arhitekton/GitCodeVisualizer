@@ -1,7 +1,8 @@
 import type { DependencyGraph } from './graph.js'
+import { getDeadFiles } from './graph.js'
 
 // ---------------------------------------------------------------------------
-// Minimal ANSI helpers — no external dependency needed
+// Minimal ANSI helpers
 // ---------------------------------------------------------------------------
 const c = {
   reset: '\x1b[0m',
@@ -14,9 +15,9 @@ const c = {
   gray: '\x1b[90m',
 }
 
-function bold(s: string) { return `${c.bold}${s}${c.reset}` }
-function dim(s: string)  { return `${c.dim}${s}${c.reset}` }
-function cyan(s: string) { return `${c.cyan}${s}${c.reset}` }
+function bold(s: string)   { return `${c.bold}${s}${c.reset}` }
+function dim(s: string)    { return `${c.dim}${s}${c.reset}` }
+function cyan(s: string)   { return `${c.cyan}${s}${c.reset}` }
 function yellow(s: string) { return `${c.yellow}${s}${c.reset}` }
 function red(s: string)    { return `${c.red}${s}${c.reset}` }
 function green(s: string)  { return `${c.green}${s}${c.reset}` }
@@ -35,48 +36,59 @@ export interface RenderOptions {
   showExternal?: boolean
   /** Max number of edges to print per file to keep output readable */
   maxEdgesPerFile?: number
+  /** When true, only print the dead code report and skip the dependency tree */
+  deadCodeOnly?: boolean
 }
 
 export function renderToTerminal(graph: DependencyGraph, options: RenderOptions = {}): void {
-  const { showExternal = false, maxEdgesPerFile = 20 } = options
+  const { showExternal = false, maxEdgesPerFile = 20, deadCodeOnly = false } = options
 
   const internalNodes = [...graph.nodes.values()].filter((n) => !n.external)
   const internalEdges = graph.edges.filter((e) => !e.to.startsWith('external:'))
+  const deadFiles = getDeadFiles(graph)
+  const entryFiles = graph.unreferencedFiles.filter((f) => f.kind === 'entry')
 
-  // ── Header ──────────────────────────────────────────────────────────────
+  // ── Header ────────────────────────────────────────────────────────────────
   console.log('')
   console.log(hr('═'))
-  console.log(bold('  codeviz — Dependency Analysis'))
+  console.log(bold(deadCodeOnly ? '  codeviz — Dead Code Report' : '  codeviz — Dependency Analysis'))
   console.log(hr('═'))
 
-  // ── Summary ─────────────────────────────────────────────────────────────
+  // ── Summary ───────────────────────────────────────────────────────────────
   console.log('')
   console.log(bold('  Summary'))
   console.log(hr())
   console.log(`  ${cyan('Files scanned')}      ${internalNodes.length}`)
   console.log(`  ${cyan('Dependencies')}       ${internalEdges.length} internal`)
-  console.log(`  ${cyan('Isolated files')}     ${graph.isolatedNodes.length}`)
+  console.log(`  ${cyan('Entry points')}       ${entryFiles.length}`)
+  console.log(`  ${cyan('Dead code')}          ${deadFiles.length === 0 ? green('none') : red(String(deadFiles.length))}`)
   console.log(`  ${cyan('Circular deps')}      ${graph.cycles.length === 0 ? green('none') : red(String(graph.cycles.length))}`)
 
-  // ── Dependency tree ──────────────────────────────────────────────────────
+  // ── Dead-code-only mode ────────────────────────────────────────────────────
+  if (deadCodeOnly) {
+    renderDeadCode(graph)
+    console.log('')
+    console.log(hr('═'))
+    console.log('')
+    return
+  }
+
+  // ── Dependency tree ────────────────────────────────────────────────────────
   console.log('')
   console.log(bold('  Dependency Tree'))
   console.log(hr())
 
-  // Build a map: file → files it imports (internal only)
-  const importedBy = new Map<string, string[]>()
+  const importMap = new Map<string, string[]>()
   for (const edge of internalEdges) {
-    const list = importedBy.get(edge.from) ?? []
+    const list = importMap.get(edge.from) ?? []
     list.push(edge.to)
-    importedBy.set(edge.from, list)
+    importMap.set(edge.from, list)
   }
 
-  // Print each internal file that has at least one import
   let printed = 0
-  for (const [from, tos] of importedBy) {
+  for (const [from, tos] of importMap) {
     const fromLabel = graph.nodes.get(from)?.label ?? from
     console.log(`  ${cyan(fromLabel)}`)
-
     const visible = tos.slice(0, maxEdgesPerFile)
     for (const to of visible) {
       const toLabel = graph.nodes.get(to)?.label ?? to
@@ -92,7 +104,7 @@ export function renderToTerminal(graph: DependencyGraph, options: RenderOptions 
     console.log(dim('  No internal dependencies found.'))
   }
 
-  // ── External packages ────────────────────────────────────────────────────
+  // ── External packages ──────────────────────────────────────────────────────
   if (showExternal) {
     const externalEdges = graph.edges.filter((e) => e.to.startsWith('external:'))
     if (externalEdges.length > 0) {
@@ -106,18 +118,10 @@ export function renderToTerminal(graph: DependencyGraph, options: RenderOptions 
     }
   }
 
-  // ── Isolated files ───────────────────────────────────────────────────────
-  if (graph.isolatedNodes.length > 0) {
-    console.log('')
-    console.log(bold('  Isolated Files') + dim('  (no imports, not imported)'))
-    console.log(hr())
-    for (const id of graph.isolatedNodes) {
-      const label = graph.nodes.get(id)?.label ?? id
-      console.log(`  ${yellow('⚠')}  ${label}`)
-    }
-  }
+  // ── Dead code ──────────────────────────────────────────────────────────────
+  renderDeadCode(graph)
 
-  // ── Circular dependencies ────────────────────────────────────────────────
+  // ── Circular dependencies ──────────────────────────────────────────────────
   if (graph.cycles.length > 0) {
     console.log('')
     console.log(bold('  Circular Dependencies'))
@@ -134,4 +138,41 @@ export function renderToTerminal(graph: DependencyGraph, options: RenderOptions 
   console.log('')
   console.log(hr('═'))
   console.log('')
+}
+
+// ---------------------------------------------------------------------------
+// Dead code section
+// ---------------------------------------------------------------------------
+
+function renderDeadCode(graph: DependencyGraph): void {
+  const deadFiles = getDeadFiles(graph)
+
+  if (deadFiles.length === 0) {
+    console.log('')
+    console.log(`  ${green('✓')}  No dead code detected.`)
+    return
+  }
+
+  const unreferenced = deadFiles.filter((f) => f.kind === 'unreferenced')
+  const isolated     = deadFiles.filter((f) => f.kind === 'isolated')
+
+  // Unreferenced: has outgoing imports but is never imported itself
+  if (unreferenced.length > 0) {
+    console.log('')
+    console.log(bold('  Unreferenced Files') + dim('  (imports others but is never imported)'))
+    console.log(hr())
+    for (const f of unreferenced) {
+      console.log(`  ${yellow('⚠')}  ${f.label}`)
+    }
+  }
+
+  // Isolated: no imports at all, and not imported — fully disconnected
+  if (isolated.length > 0) {
+    console.log('')
+    console.log(bold('  Isolated Files') + dim('  (no imports and not imported)'))
+    console.log(hr())
+    for (const f of isolated) {
+      console.log(`  ${red('⊗')}  ${f.label}`)
+    }
+  }
 }
