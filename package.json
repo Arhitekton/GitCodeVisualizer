@@ -4,7 +4,7 @@
   "description": "Analyze source code and generate interactive dependency graphs",
   "type": "module",
   "bin": {
-    "codeviz": "./dist/cli.js"
+    "codeviz": "./dist/cli.cjs"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

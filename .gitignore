@@ -2,6 +2,9 @@
 dist/
 coverage/
 
+# Generated reports
+report/
+
 # Dependencies
 node_modules/
 

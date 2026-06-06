@@ -1,18 +1,19 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig([
-  // CLI entry — shebang injected via banner
+  // CLI entry — built as CJS with .cjs extension so the shebang works
+  // even when package.json has "type": "module"
   {
     entry: { cli: 'src/cli.ts' },
-    format: ['esm'],
+    format: ['cjs'],
     target: 'node18',
     outDir: 'dist',
     clean: false,
     dts: false,
     sourcemap: true,
     splitting: false,
-    shims: false,
-    banner: { js: '#!/usr/bin/env node' },
+    shims: true,
+    outExtension: () => ({ js: '.cjs' }),
   },
   // Library entry — no shebang
   {
