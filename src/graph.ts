@@ -36,6 +36,16 @@ export interface UnreferencedFile {
   matchedPattern?: string
 }
 
+export interface ArchitectureViolation {
+  from: string         // absolute path
+  fromLabel: string    // relative path
+  to: string           // absolute path
+  toLabel: string      // relative path
+  fromLayer: string
+  toLayer: string
+  ruleType: 'disallow' | 'allowOnly'
+}
+
 export interface DependencyGraph {
   nodes: Map<string, GraphNode>
   edges: GraphEdge[]
@@ -47,6 +57,8 @@ export interface DependencyGraph {
   unreferencedFiles: UnreferencedFile[]
   /** Circular dependency chains */
   cycles: string[][]
+  /** Architecture rule violations */
+  violations: ArchitectureViolation[]
   /**
    * The entry-point glob patterns that were used during classification.
    * Included so callers can display which patterns are active.
@@ -208,7 +220,7 @@ export function buildGraph(
 
   const cycles = detectCycles(nodes, edges)
 
-  return { nodes, edges, unreferencedFiles, cycles, entryPatterns: activePatterns }
+  return { nodes, edges, unreferencedFiles, cycles, violations: [], entryPatterns: activePatterns }
 }
 
 // ---------------------------------------------------------------------------

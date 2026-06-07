@@ -64,6 +64,7 @@ export function renderToTerminal(graph: DependencyGraph, options: RenderOptions 
   console.log(`  ${cyan('Entry points')}       ${entryFiles.length}`)
   console.log(`  ${cyan('Dead code')}          ${deadFiles.length === 0 ? green('none') : red(String(deadFiles.length))}`)
   console.log(`  ${cyan('Circular deps')}      ${graph.cycles.length === 0 ? green('none') : red(String(graph.cycles.length))}`)
+  console.log(`  ${cyan('Arch violations')}    ${graph.violations.length === 0 ? green('none') : red(String(graph.violations.length))}`)
 
   // ── Dead-code-only mode ────────────────────────────────────────────────────
   if (deadCodeOnly) {
@@ -134,6 +135,24 @@ export function renderToTerminal(graph: DependencyGraph, options: RenderOptions 
   } else {
     console.log('')
     console.log(`  ${green('✓')}  No circular dependencies detected.`)
+  }
+
+  // ── Architecture violations ────────────────────────────────────────────────
+  if (graph.violations.length > 0) {
+    console.log('')
+    console.log(bold('  Architecture Violations'))
+    console.log(hr())
+    for (const v of graph.violations) {
+      const ruleDesc = v.ruleType === 'disallow'
+        ? `not allowed to depend on layer ${bold(v.toLayer)}`
+        : `only allowed to depend on specific layers, but found ${bold(v.toLayer)}`
+
+      console.log(`  ${red('✖')}  ${cyan(v.fromLabel)} (${v.fromLayer})`)
+      console.log(`     ${gray('└─')} ${ruleDesc}: ${red(v.toLabel)}`)
+    }
+  } else {
+    console.log('')
+    console.log(`  ${green('✓')}  No architecture violations detected.`)
   }
 
   console.log('')

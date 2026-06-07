@@ -21,6 +21,7 @@ program
   .option('--port <number>', 'port for the live server (default: 4242)', '4242')
   .option('--dead-code', 'report dead code (unreferenced + isolated files), exit 1 if any found')
   .option('--impact <file>', 'show all files that depend on <file> and all files it depends on')
+  .option('--rules <file>', 'path to architecture rules JSON file')
   .option(
     '--entry <globs>',
     'comma-separated glob patterns that mark extra entry points (merged with built-in defaults)',
@@ -41,6 +42,7 @@ program
       port?: string
       deadCode?: boolean
       impact?: string
+      rules?: string
       entry?: string
       showEntryPatterns?: boolean
       showExternal?: boolean
@@ -73,7 +75,11 @@ program
       : []
 
     try {
-      const graph = await analyze(directory, { ignore, entryPatterns })
+      const graph = await analyze(directory, {
+        ignore,
+        entryPatterns,
+        rulesPath: options.rules,
+      })
 
       if (options.save) {
         const { htmlFile, jsonFile } = await generateHtmlReport(graph, { outDir: options.outDir })
@@ -101,6 +107,7 @@ program
         renderImpact(result)
       } else {
         renderToTerminal(graph, { showExternal: options.showExternal })
+        if (graph.violations.length > 0) process.exit(1)
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
