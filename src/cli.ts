@@ -2,10 +2,11 @@
 import { Command } from 'commander'
 import { VERSION } from './index.js'
 import { analyze } from './analyze.js'
-import { renderToTerminal } from './renderer.js'
+import { renderToTerminal, renderImpact } from './renderer.js'
 import { serveGraph } from './serve.js'
 import { generateHtmlReport } from './html-report.js'
 import { getDeadFiles, DEFAULT_ENTRY_PATTERNS } from './graph.js'
+import { computeImpact, resolveTargetInGraph } from './impact.js'
 
 const program = new Command()
 
@@ -19,6 +20,7 @@ program
   .option('--out-dir <dir>', 'output directory when using --save', 'report')
   .option('--port <number>', 'port for the live server (default: 4242)', '4242')
   .option('--dead-code', 'report dead code (unreferenced + isolated files), exit 1 if any found')
+  .option('--impact <file>', 'show all files that depend on <file> and all files it depends on')
   .option(
     '--entry <globs>',
     'comma-separated glob patterns that mark extra entry points (merged with built-in defaults)',
@@ -38,6 +40,7 @@ program
       outDir?: string
       port?: string
       deadCode?: boolean
+      impact?: string
       entry?: string
       showEntryPatterns?: boolean
       showExternal?: boolean
@@ -87,6 +90,15 @@ program
         renderToTerminal(graph, { deadCodeOnly: true })
         const dead = getDeadFiles(graph)
         if (dead.length > 0) process.exit(1)
+      } else if (options.impact) {
+        const targetId = resolveTargetInGraph(options.impact, graph)
+        if (!targetId) {
+          console.error(`\nError: Could not find "${options.impact}" in the scanned files.`)
+          console.error(`  Tip: use a path relative to the project root, e.g. src/auth.ts\n`)
+          process.exit(1)
+        }
+        const result = computeImpact(targetId, graph)
+        renderImpact(result)
       } else {
         renderToTerminal(graph, { showExternal: options.showExternal })
       }

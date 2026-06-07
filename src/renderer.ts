@@ -1,5 +1,6 @@
 import type { DependencyGraph } from './graph.js'
 import { getDeadFiles } from './graph.js'
+import type { ImpactResult } from './impact.js'
 
 // ---------------------------------------------------------------------------
 // Minimal ANSI helpers
@@ -175,4 +176,63 @@ function renderDeadCode(graph: DependencyGraph): void {
       console.log(`  ${red('⊗')}  ${f.label}`)
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Impact analysis renderer
+// ---------------------------------------------------------------------------
+
+export function renderImpact(result: ImpactResult): void {
+  console.log('')
+  console.log(hr('═'))
+  console.log(bold('  codeviz — Impact Analysis'))
+  console.log(hr('═'))
+
+  console.log('')
+  console.log(`  ${bold('Target')}   ${cyan(result.targetLabel)}`)
+  console.log('')
+  console.log(bold('  Summary'))
+  console.log(hr())
+  console.log(`  ${cyan('Upstream')}    ${result.upstream.length === 0 ? dim('none') : red(String(result.upstream.length))} file${result.upstream.length === 1 ? '' : 's'} depend on this`)
+  console.log(`  ${cyan('Downstream')}  ${result.downstream.length === 0 ? dim('none') : yellow(String(result.downstream.length))} file${result.downstream.length === 1 ? '' : 's'} this depends on`)
+
+  // ── Upstream ──────────────────────────────────────────────────────────────
+  console.log('')
+  console.log(bold('  Upstream') + dim('  (files that will break if this file changes)'))
+  console.log(hr())
+  if (result.upstream.length === 0) {
+    console.log(dim('  No files depend on this.'))
+  } else {
+    let lastDepth = -1
+    for (const f of result.upstream) {
+      if (f.depth !== lastDepth) {
+        console.log('')
+        console.log(dim(`  depth ${f.depth}`))
+        lastDepth = f.depth
+      }
+      console.log(`    ${gray('└─')} ${f.label}`)
+    }
+  }
+
+  // ── Downstream ────────────────────────────────────────────────────────────
+  console.log('')
+  console.log(bold('  Downstream') + dim('  (files this transitively imports)'))
+  console.log(hr())
+  if (result.downstream.length === 0) {
+    console.log(dim('  This file imports nothing.'))
+  } else {
+    let lastDepth = -1
+    for (const f of result.downstream) {
+      if (f.depth !== lastDepth) {
+        console.log('')
+        console.log(dim(`  depth ${f.depth}`))
+        lastDepth = f.depth
+      }
+      console.log(`    ${gray('└─')} ${f.label}`)
+    }
+  }
+
+  console.log('')
+  console.log(hr('═'))
+  console.log('')
 }
