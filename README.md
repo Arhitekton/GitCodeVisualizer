@@ -115,8 +115,8 @@ TypeScript is supported first because the TypeScript Compiler API provides relia
 ## Roadmap
 
 - [x] **Phase 1 — MVP** · File scanning, AST parsing, dependency extraction, terminal output
-- [ ] **Phase 2 — Interactive Visualization** · React Flow integration, search, zoom/pan, node inspection
-- [ ] **Phase 3 — Advanced Analysis** · Circular dependency detection, dead code detection, impact analysis
+- [x] **Phase 2 — Interactive Visualization** · Cytoscape.js integration, search, zoom/pan, node inspection, impact analysis
+- [ ] **Phase 3 — Advanced Analysis** · Circular dependency detection, dead code detection, architecture validation
 - [ ] **Phase 4 — Ecosystem** · VS Code extension, GitHub Action, CI/CD integration
 
 ---
